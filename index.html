@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3주차 실습 — 직업선호도검사 L형</title>
+<style>
+  :root {
+    --navy:   #1B3A6B;
+    --gold:   #C9A227;
+    --teal:   #1A6B5A;
+    --light:  #F4F6FA;
+    --white:  #FFFFFF;
+    --border: #E0E4EE;
+    --text:   #1A1A2E;
+    --muted:  #6B7280;
+    --hint:   #9CA3AF;
+    --danger-bg:  #FEF2F2;
+    --danger-txt: #991B1B;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background: var(--light);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── 헤더 ── */
+  .app-header {
+    background: var(--navy);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .app-header .week-badge {
+    background: var(--gold);
+    color: var(--navy);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .app-header .title-wrap h1 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.3;
+  }
+  .app-header .title-wrap p {
+    font-size: 11px;
+    color: #9FB8D8;
+    margin-top: 2px;
+  }
+
+  /* ── 진행 바 ── */
+  .progress-wrap {
+    background: var(--navy);
+    padding: 0 24px 14px;
+  }
+  .progress-track {
+    height: 4px;
+    background: rgba(255,255,255,.2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 2px;
+    transition: width .4s ease;
+  }
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+  .progress-labels span {
+    font-size: 10px;
+    color: rgba(255,255,255,.5);
+    transition: color .2s;
+  }
+  .progress-labels span.done { color: var(--gold); }
+  .progress-labels span.active-lbl { color: #fff; font-weight: 700; }
+
+  /* ── 메인 컨테이너 ── */
+  .container {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+  }
+
+  /* ── 패널 ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .panel-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 6px;
+  }
+  .panel-sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+
+  /* ── RIASEC 그리드 ── */
+  .r-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  @media(max-width:520px) {
+    .r-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .r-card {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px 14px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s, transform .1s;
+    position: relative;
+    user-select: none;
+  }
+  .r-card:hover { background: #F8FAFF; border-color: #B8C8E8; transform: translateY(-1px); }
+  .r-card.sel { border-color: var(--navy); background: #EEF4FF; }
+  .r-card .r-code {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .r-card .r-name { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 2px; }
+  .r-card .r-key  { font-size: 10px; color: var(--muted); margin-bottom: 8px; }
+  .r-card .r-tag  {
+    font-size: 10px; padding: 3px 8px; border-radius: 20px;
+    display: inline-block; line-height: 1.4;
+  }
+  .r-card .r-check {
+    display: none;
+    position: absolute; top: 10px; right: 10px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--navy);
+    align-items: center; justify-content: center;
+  }
+  .r-card.sel .r-check { display: flex; }
+  .r-check svg { width: 12px; height: 12px; stroke: #fff; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── 경고 ── */
+  .warn-box {
+    background: var(--danger-bg);
+    color: var(--danger-txt);
+    border: 1px solid #FECACA;
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 12px;
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  /* ── Big 5 ── */
+  .b5-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+  .b5-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+  }
+  .b5-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+  .b5-name { font-size: 14px; font-weight: 700; color: var(--navy); }
+  .b5-tag  { font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  .b5-score {
+    font-size: 20px; font-weight: 700; color: var(--navy);
+    min-width: 40px; text-align: right;
+    line-height: 1;
+  }
+  .b5-desc {
+    font-size: 12px; color: var(--muted);
+    margin-bottom: 10px; min-height: 18px;
+    transition: color .2s;
+  }
+  .b5-slider-wrap { position: relative; }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%; height: 6px;
+    border-radius: 3px;
+    outline: none; cursor: pointer;
+    background: linear-gradient(to right, var(--navy) 0%, var(--navy) 50%, #E0E4EE 50%, #E0E4EE 100%);
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--navy); border: 3px solid #fff;
+    box-shadow: 0 0 0 2px var(--navy);
+    cursor: pointer;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--navy); border: 3px solid #fff;
+    box-shadow: 0 0 0 2px var(--navy);
+    cursor: pointer; border: none;
+  }
+  .b5-ends {
+    display: flex; justify-content: space-between;
+    font-size: 10px; color: var(--hint); margin-top: 8px;
+  }
+
+  /* ── 생활사 입력 ── */
+  .exp-block { margin-bottom: 20px; }
+  .exp-label {
+    font-size: 14px; font-weight: 700; color: var(--navy);
+    margin-bottom: 4px; display: flex; align-items: center; gap: 6px;
+  }
+  .exp-label .opt-badge {
+    font-size: 10px; font-weight: 400; color: var(--muted);
+    background: var(--light); padding: 1px 6px; border-radius: 4px;
+  }
+  .exp-hint { font-size: 11px; color: var(--muted); margin-bottom: 8px; line-height: 1.5; }
+  .exp-block textarea {
+    width: 100%;
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--text);
+    resize: vertical;
+    min-height: 72px;
+    line-height: 1.6;
+    transition: border-color .2s;
+  }
+  .exp-block textarea:focus { outline: none; border-color: var(--navy); }
+  .exp-block textarea::placeholder { color: var(--hint); }
+
+  /* ── 네비게이션 버튼 ── */
+  .nav-row {
+    display: flex; gap: 10px; margin-top: 24px;
+  }
+  .btn {
+    flex: 1; padding: 13px 16px;
+    font-size: 14px; font-weight: 600;
+    font-family: inherit;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background .15s, transform .1s;
+    border: 1.5px solid var(--border);
+    background: var(--white);
+    color: var(--text);
+  }
+  .btn:hover { background: var(--light); }
+  .btn:active { transform: scale(.98); }
+  .btn-primary {
+    background: var(--navy); color: #fff; border-color: var(--navy);
+  }
+  .btn-primary:hover { background: #142e56; }
+  .btn-gold {
+    background: var(--gold); color: var(--navy); border-color: var(--gold);
+  }
+  .btn-gold:hover { background: #b5911f; }
+
+  /* ── 결과 카드 ── */
+  .result-hero {
+    background: var(--navy);
+    border-radius: var(--radius-lg);
+    padding: 22px 22px 20px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-hero::before {
+    content: '';
+    position: absolute; top: -30px; right: -30px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: rgba(201,162,39,.15);
+  }
+  .result-hero .hero-lbl {
+    font-size: 10px; color: #9FB8D8;
+    letter-spacing: .08em; text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .result-hero .hero-sentence {
+    font-size: 16px; font-weight: 700; color: #fff;
+    line-height: 1.7;
+  }
+  .result-hero .hero-sentence em {
+    color: var(--gold); font-style: normal;
+  }
+
+  .result-section {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .rs-head {
+    padding: 12px 16px 0;
+    font-size: 10px; font-weight: 700; color: var(--muted);
+    letter-spacing: .08em; text-transform: uppercase;
+  }
+  .rs-body { padding: 8px 16px 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .chip {
+    font-size: 12px; padding: 5px 12px;
+    border-radius: 20px; font-weight: 600;
+  }
+  .chip-navy { background: #EEF4FF; color: var(--navy); }
+  .chip-teal { background: #E6F7F2; color: #0F5544; }
+  .chip-gold { background: #FEF9EC; color: #7A5500; }
+  .chip-gray { background: var(--light); color: #444; }
+
+  .b5-result-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--light);
+  }
+  .b5-result-row:last-child { border-bottom: none; }
+  .b5-bar-wrap { flex: 1; height: 6px; background: var(--light); border-radius: 3px; overflow: hidden; }
+  .b5-bar { height: 100%; border-radius: 3px; background: var(--navy); }
+  .b5-result-name { font-size: 12px; font-weight: 600; color: var(--navy); min-width: 80px; }
+  .b5-result-tag  { font-size: 11px; color: var(--muted); min-width: 90px; text-align: right; }
+
+  .job-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px; margin-top: 6px;
+  }
+  .job-item {
+    background: var(--light);
+    border-radius: var(--radius-sm);
+    padding: 9px 10px;
+    font-size: 12px; font-weight: 600;
+    color: var(--navy);
+    text-align: center;
+  }
+
+  /* ── AI 분석 버튼 ── */
+  .ai-btn {
+    width: 100%;
+    background: var(--teal); color: #fff;
+    border: none; border-radius: var(--radius-md);
+    padding: 15px;
+    font-size: 14px; font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 6px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .15s;
+  }
+  .ai-btn:hover { background: #145548; }
+  .ai-btn svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── 공유 버튼 (복사) ── */
+  .copy-btn {
+    width: 100%;
+    background: var(--white); color: var(--navy);
+    border: 1.5px solid var(--navy); border-radius: var(--radius-md);
+    padding: 12px;
+    font-size: 13px; font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 10px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .15s;
+  }
+  .copy-btn:hover { background: var(--light); }
+  .pdf-btn {
+    width: 100%;
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 13px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background .15s;
+  }
+  .pdf-btn:hover { background: #142e56; }
+
+  .copy-toast {
+    text-align: center; font-size: 12px; color: var(--teal);
+    margin-top: 8px; height: 18px; transition: opacity .3s;
+  }
+
+  /* ── 섹션 구분자 ── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 20px 0;
+  }
+
+  /* ── 반응형 ── */
+  @media(max-width:480px) {
+    .container { padding: 16px 14px 48px; }
+    .panel-title { font-size: 18px; }
+    .r-grid { gap: 8px; }
+  }
+
+  /* ════ PDF / 인쇄 전용 스타일 ════ */
+  @media print {
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+    body { background: #fff; }
+
+    .app-header,
+    .progress-wrap,
+    #panel1, #panel2, #panel3,
+    .ai-btn, .copy-btn, .copy-toast,
+    .divider, .nav-row,
+    .panel-sub { display: none !important; }
+
+    #panel4 { display: block !important; }
+
+    .panel-title {
+      font-size: 18px;
+      color: #1B3A6B;
+      margin-bottom: 4px;
+    }
+
+    .pdf-header {
+      display: flex !important;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #1B3A6B;
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .pdf-header .ph-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1B3A6B;
+    }
+    .pdf-header .ph-sub {
+      font-size: 10px;
+      color: #6B7280;
+      margin-top: 2px;
+    }
+    .pdf-header .ph-logo {
+      font-size: 10px;
+      color: #9CA3AF;
+      text-align: right;
+    }
+
+    .container { padding: 0; max-width: 100%; }
+
+    .result-hero {
+      background: #1B3A6B !important;
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      page-break-inside: avoid;
+    }
+    .result-hero::before { display: none; }
+    .hero-lbl { color: #9FB8D8 !important; font-size: 9px; }
+    .hero-sentence { color: #fff !important; font-size: 14px; line-height: 1.7; }
+    .hero-sentence em { color: #C9A227 !important; }
+
+    .result-section {
+      border: 1px solid #E0E4EE;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      page-break-inside: avoid;
+    }
+    .rs-head { font-size: 9px; padding: 10px 14px 0; }
+    .rs-body { padding: 6px 14px 12px; font-size: 12px; }
+
+    .chip { font-size: 10px; padding: 3px 9px; }
+    .chip-navy { background: #EEF4FF !important; color: #0C447C !important; }
+    .chip-teal { background: #E6F7F2 !important; color: #0F5544 !important; }
+    .chip-gray { background: #F4F6FA !important; color: #444 !important; }
+
+    .b5-result-row { padding: 5px 0; }
+    .b5-result-name { font-size: 11px; }
+    .b5-result-tag  { font-size: 10px; }
+    .b5-bar { background: #1B3A6B !important; }
+    .b5-bar-wrap { background: #E0E4EE !important; }
+
+    .job-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .job-item { background: #F4F6FA !important; font-size: 11px; padding: 7px 8px; }
+
+    .pdf-footer {
+      display: block !important;
+      margin-top: 18px;
+      border-top: 1px solid #E0E4EE;
+      padding-top: 10px;
+      font-size: 9px;
+      color: #9CA3AF;
+      display: flex;
+      justify-content: space-between;
+    }
+  }
+
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="week-badge">3주차 실습</div>
+  <div class="title-wrap">
+    <h1>직업선호도검사 L형</h1>
+    <p>나만의 강점 문장 만들기 — RIASEC × Big 5 × 생활사</p>
+  </div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-track">
+    <div class="progress-fill" id="pbar" style="width:25%"></div>
+  </div>
+  <div class="progress-labels">
+    <span id="pl1" class="active-lbl">흥미유형</span>
+    <span id="pl2">성격검사</span>
+    <span id="pl3">생활사 강점</span>
+    <span id="pl4">강점 문장</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ══ STEP 1: RIASEC ══ -->
+  <div id="panel1" class="panel active">
+    <div class="panel-title">나의 흥미 유형은?</div>
+    <div class="panel-sub">아래 6가지 유형 중 나와 가장 비슷한 유형을 <strong>최대 2개</strong> 선택하세요.<br>검사 결과지가 있다면 상위 코드를 기준으로 선택하세요.</div>
+    <div class="warn-box" id="warn1">최대 2개까지 선택할 수 있어요.</div>
+    <div class="r-grid" id="rgrid"></div>
+    <div class="nav-row">
+      <button class="btn btn-primary" onclick="goStep(2)">
+        다음 — 성격검사
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ STEP 2: Big 5 ══ -->
+  <div id="panel2" class="panel">
+    <div class="panel-title">나의 성격 요인 점수</div>
+    <div class="panel-sub">슬라이더를 움직여서 자신의 수준을 설정하세요.<br>검사 결과지가 있다면 결과를 참고해 조정하세요.</div>
+    <div class="b5-list" id="b5list"></div>
+    <div class="nav-row">
+      <button class="btn" onclick="goStep(1)">
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><polyline points="15 18 9 12 15 6"/></svg>
+        이전
+      </button>
+      <button class="btn btn-primary" onclick="goStep(3)">
+        다음 — 생활사 강점
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ STEP 3: 생활사 ══ -->
+  <div id="panel3" class="panel">
+    <div class="panel-title">생활사 강점 찾기</div>
+    <div class="panel-sub">내 경험에서 패턴을 찾아보세요. 잘 생각나지 않아도 괜찮습니다.<br>아는 만큼 적으면 더 정확한 강점 문장이 만들어집니다.</div>
+
+    <div class="exp-block">
+      <div class="exp-label">내가 자주 칭찬받는 점</div>
+      <div class="exp-hint">예) 꼼꼼하다 / 분위기를 살린다 / 빨리 배운다 / 논리적이다</div>
+      <textarea id="exp1" placeholder="자유롭게 적어보세요..."></textarea>
+    </div>
+
+    <div class="exp-block">
+      <div class="exp-label">가장 몰입했던 경험</div>
+      <div class="exp-hint">예) 데이터 분석 프로젝트 / 동아리 행사 기획 / 과외·튜터링 / 영상 제작</div>
+      <textarea id="exp2" placeholder="어떤 활동이었나요?"></textarea>
+    </div>
+
+    <div class="exp-block">
+      <div class="exp-label">
+        희망 직무 / 분야
+        <span class="opt-badge">선택</span>
+      </div>
+      <div class="exp-hint">예) 마케팅 / HR / 데이터 분석 / 상담 / 공무원 / 창업</div>
+      <textarea id="exp3" placeholder="떠오르는 분야를 적어보세요..." style="min-height:54px"></textarea>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn" onclick="goStep(2)">
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><polyline points="15 18 9 12 15 6"/></svg>
+        이전
+      </button>
+      <button class="btn btn-primary" onclick="goStep(4)">
+        강점 문장 생성
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ STEP 4: 결과 ══ -->
+  <div id="panel4" class="panel">
+    <div class="pdf-header" style="display:none">
+      <div>
+        <div class="ph-title">나만의 강점 문장 카드</div>
+        <div class="ph-sub">진로선택과 취업준비 3주차 | 직업선호도검사 L형 실습 결과</div>
+      </div>
+      <div class="ph-logo">All커리어연구소<br>한경대학교 진로선택과 취업준비</div>
+    </div>
+    <div class="panel-title">나만의 강점 문장</div>
+    <div class="panel-sub">입력한 내용을 바탕으로 강점 문장을 생성했습니다.<br>자소서 첫 줄 또는 면접 자기소개에 바로 활용해보세요.</div>
+
+    <div id="result-area"></div>
+    <div class="pdf-footer" style="display:none" id="pdf-footer">
+      <span id="pdf-date"></span>
+      <span>진로선택과 취업준비 | 직업선호도검사 L형 실습</span>
+    </div>
+
+    <button class="ai-btn" onclick="doAsk()">
+      <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      AI에게 자소서 3가지 버전 + 면접 질문 받기
+    </button>
+    <button class="copy-btn" onclick="copyResult()">
+      <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">
+        <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+      </svg>
+      강점 문장 텍스트 복사
+    </button>
+    <div class="copy-toast" id="copy-toast"></div>
+    <button class="pdf-btn" onclick="savePDF()">
+      <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="12" y1="18" x2="12" y2="12"/>
+        <polyline points="9 15 12 18 15 15"/>
+      </svg>
+      PDF로 저장하기
+    </button>
+
+
+    <hr class="divider">
+
+    <div class="nav-row">
+      <button class="btn" onclick="goStep(3)">
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><polyline points="15 18 9 12 15 6"/></svg>
+        수정하기
+      </button>
+      <button class="btn" onclick="doReset()">
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">
+          <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/>
+        </svg>
+        처음부터
+      </button>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+const RIASEC = [
+  { code:'R', name:'현실형', key:'Realistic',     bg:'#E6F1FB', tc:'#0C447C', tag:'몸으로 부딪히는 실천파',    jobs:['엔지니어','정비사','건축가','요리사','운동선수'],  trait:'실무·도구' },
+  { code:'I', name:'탐구형', key:'Investigative', bg:'#EEEDFE', tc:'#3C3489', tag:'궁금한 건 못 참는 분석가',   jobs:['연구원','데이터 분석가','AI 개발자','의사','약사'],  trait:'논리·분석' },
+  { code:'A', name:'예술형', key:'Artistic',      bg:'#FBEAF0', tc:'#72243E', tag:'독창적 감성 크리에이터',     jobs:['디자이너','PD','카피라이터','UX기획자','작가'],     trait:'창의·자유' },
+  { code:'S', name:'사회형', key:'Social',        bg:'#E1F5EE', tc:'#085041', tag:'사람 사이의 연결고리',       jobs:['교사','상담사','HRD담당자','사회복지사','간호사'],  trait:'소통·봉사' },
+  { code:'E', name:'진취형', key:'Enterprising',  bg:'#FAEEDA', tc:'#633806', tag:'목표를 향한 에너자이저',     jobs:['창업가','마케터','영업관리자','컨설턴트','변호사'], trait:'리더십·목표' },
+  { code:'C', name:'관습형', key:'Conventional',  bg:'#EAF3DE', tc:'#27500A', tag:'기록의 마법사',             jobs:['회계사','공무원','세무사','행정직','DB관리자'],     trait:'원칙·성실' },
+];
+
+const BIG5 = [
+  { id:'ext', name:'외향성',       tag:'사교 에너지 탱크',   low:'내향형 (혼자 충전)',        high:'외향형 (함께 충전)' },
+  { id:'agr', name:'호감성',       tag:'팀플 평화 유지군',   low:'비판적 (팩트 체커)',         high:'수용적 (윤활유)' },
+  { id:'con', name:'성실성',       tag:'업무 마감 자판기',   low:'유연형 (벼락치기)',          high:'계획형 (한달 전 시작)' },
+  { id:'sta', name:'정서적 안정성', tag:'멘탈 지수',          low:'민감형 (세심한 감수성)',     high:'안정형 (강철 멘탈)' },
+  { id:'ope', name:'경험 개방성',  tag:'새로고침 버튼',      low:'원칙형 (가던 맛집)',         high:'개방형 (새 메뉴 도전)' },
+];
+
+let selected = [];
+let b5vals   = { ext:50, agr:50, con:50, sta:50, ope:50 };
+let curStep  = 1;
+
+/* ── RIASEC 렌더 ── */
+function buildRiasec() {
+  document.getElementById('rgrid').innerHTML = RIASEC.map(t => `
+    <div class="r-card" id="rt${t.code}" onclick="toggleR('${t.code}')">
+      <div class="r-code" style="background:${t.bg};color:${t.tc}">${t.code}</div>
+      <div class="r-name">${t.name}</div>
+      <div class="r-key">${t.key}</div>
+      <div class="r-tag" style="background:${t.bg};color:${t.tc}">${t.tag}</div>
+      <div class="r-check">
+        <svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+    </div>`).join('');
+}
+
+function toggleR(code) {
+  const el = document.getElementById('rt' + code);
+  const w  = document.getElementById('warn1');
+  if (selected.includes(code)) {
+    selected = selected.filter(c => c !== code);
+    el.classList.remove('sel');
+  } else {
+    if (selected.length >= 2) {
+      w.style.display = 'block';
+      setTimeout(() => w.style.display = 'none', 2200);
+      return;
+    }
+    selected.push(code);
+    el.classList.add('sel');
+  }
+  w.style.display = 'none';
+}
+
+/* ── Big 5 렌더 ── */
+function buildBig5() {
+  document.getElementById('b5list').innerHTML = BIG5.map(f => `
+    <div class="b5-card">
+      <div class="b5-top">
+        <div>
+          <div class="b5-name">${f.name}</div>
+          <div class="b5-tag">${f.tag}</div>
+        </div>
+        <div class="b5-score" id="bv${f.id}">${b5vals[f.id]}</div>
+      </div>
+      <div class="b5-desc" id="bd${f.id}">${b5Desc(f, b5vals[f.id])}</div>
+      <input type="range" min="0" max="100" step="1" value="${b5vals[f.id]}"
+        oninput="upB5('${f.id}', this.value, this)"
+        style="background: linear-gradient(to right, var(--navy) ${b5vals[f.id]}%, #E0E4EE ${b5vals[f.id]}%)">
+      <div class="b5-ends">
+        <span>${f.low}</span>
+        <span>${f.high}</span>
+      </div>
+    </div>`).join('');
+}
+
+function b5Desc(f, v) {
+  v = parseInt(v);
+  if (v <= 25) return '낮음 — ' + f.low;
+  if (v <= 75) return '보통 — 상황에 따라 유연하게 발휘';
+  return '높음 — ' + f.high;
+}
+
+function upB5(id, v, el) {
+  b5vals[id] = parseInt(v);
+  document.getElementById('bv' + id).textContent = v;
+  const f = BIG5.find(x => x.id === id);
+  document.getElementById('bd' + id).textContent = b5Desc(f, parseInt(v));
+  el.style.background = `linear-gradient(to right, var(--navy) ${v}%, #E0E4EE ${v}%)`;
+}
+
+/* ── 단계 이동 ── */
+function goStep(n) {
+  document.getElementById('panel' + curStep).classList.remove('active');
+  curStep = n;
+  document.getElementById('panel' + curStep).classList.add('active');
+  document.getElementById('pbar').style.width = (n * 25) + '%';
+  updateProgressLabels(n);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (n === 4) buildResult();
+}
+
+function updateProgressLabels(n) {
+  ['pl1','pl2','pl3','pl4'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.className = '';
+    if (i + 1 < n) el.className = 'done';
+    else if (i + 1 === n) el.className = 'active-lbl';
+  });
+}
+
+/* ── Big 5 유틸 ── */
+function topB5() {
+  return BIG5.map(f => ({ ...f, v: b5vals[f.id] }))
+             .sort((a, b) => b.v - a.v)
+             .slice(0, 2);
+}
+
+function b5Strength(f) {
+  const src = f.v >= 70 ? f.high : f.v <= 30 ? f.low : null;
+  if (!src) return '유연한 ' + f.name;
+  const m = src.match(/\(([^)]+)\)/);
+  return m ? m[1] : src;
+}
+
+function b5LevelTag(v) {
+  if (v >= 70) return '높음 ↑';
+  if (v <= 30) return '낮음 ↓';
+  return '보통 ↔';
+}
+
+/* ── 결과 생성 ── */
+function buildResult() {
+  const rtypes = selected.length > 0
+    ? RIASEC.filter(r => selected.includes(r.code))
+    : [RIASEC[0]];
+
+  const tb5 = topB5();
+  const exp1 = document.getElementById('exp1').value.trim() || '꼼꼼함과 분석력';
+  const exp2 = document.getElementById('exp2').value.trim() || '다양한 프로젝트 경험';
+  const exp3 = document.getElementById('exp3').value.trim() || '';
+
+  const traitStr    = rtypes.map(r => r.trait).join('·');
+  const strengthStr = tb5.map(f => b5Strength(f)).join(', ');
+
+  const rawSentence = `${traitStr} 분야에 흥미를 가지며, ${strengthStr} 성격으로 ${exp1}을(를) 강점으로 발휘하는 인재`;
+  const highlightSentence = rawSentence
+    .replace(traitStr, `<em>${traitStr}</em>`)
+    .replace(strengthStr, `<em>${strengthStr}</em>`);
+
+  window._resultSentence = rawSentence;
+
+  const allJobs = [...new Set(rtypes.flatMap(r => r.jobs))];
+  const extra   = exp3 ? exp3.split(/[,，]/)[0].trim() : '';
+  const jobList = extra ? [...allJobs.slice(0, 4), extra] : allJobs;
+
+  const b5ResultRows = BIG5.map(f => {
+    const v = b5vals[f.id];
+    return `<div class="b5-result-row">
+      <div class="b5-result-name">${f.name}</div>
+      <div class="b5-bar-wrap"><div class="b5-bar" style="width:${v}%"></div></div>
+      <div class="b5-result-tag">${b5Desc(f, v).split(' — ')[0]}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('result-area').innerHTML = `
+    <div class="result-hero">
+      <div class="hero-lbl">나의 강점 문장</div>
+      <div class="hero-sentence" id="hero-sentence">"${highlightSentence}"</div>
+    </div>
+
+    <div class="result-section">
+      <div class="rs-head">흥미 유형 (RIASEC)</div>
+      <div class="rs-body">
+        <div class="chips">
+          ${rtypes.map(r => `<span class="chip chip-navy">${r.code} ${r.name}</span>`).join('')}
+        </div>
+        <div class="chips" style="margin-top:8px">
+          ${rtypes.map(r => `<span class="chip chip-gray">${r.trait}</span>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="result-section">
+      <div class="rs-head">성격 요인 (Big 5)</div>
+      <div class="rs-body">
+        ${b5ResultRows}
+        <div class="chips" style="margin-top:10px">
+          ${tb5.map(f => `<span class="chip chip-teal">${f.name} ${b5LevelTag(f.v)} — ${b5Strength(f)}</span>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="result-section">
+      <div class="rs-head">생활사 강점</div>
+      <div class="rs-body" style="font-size:13px;line-height:1.7;color:var(--text)">
+        <div><strong>칭찬받는 점:</strong> ${exp1}</div>
+        ${exp2 ? `<div style="margin-top:6px;color:var(--muted)"><strong style="color:var(--text)">몰입 경험:</strong> ${exp2}</div>` : ''}
+        ${exp3 ? `<div style="margin-top:6px;color:var(--muted)"><strong style="color:var(--text)">희망 분야:</strong> ${exp3}</div>` : ''}
+      </div>
+    </div>
+
+    <div class="result-section">
+      <div class="rs-head">추천 직무 방향</div>
+      <div class="rs-body">
+        <div class="job-grid">
+          ${jobList.slice(0, 6).map(j => `<div class="job-item">${j}</div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ── 텍스트 복사 ── */
+function copyResult() {
+  const sentence = window._resultSentence || '';
+  const exp1 = document.getElementById('exp1').value.trim();
+  const exp2 = document.getElementById('exp2').value.trim();
+  const rtypes = RIASEC.filter(r => selected.includes(r.code));
+  const tb5 = topB5();
+
+  const text = [
+    '[ 나만의 강점 문장 ]',
+    '"' + sentence + '"',
+    '',
+    '[ 흥미 유형 ]',
+    rtypes.map(r => r.code + ' ' + r.name + ' (' + r.trait + ')').join(', ') || '미선택',
+    '',
+    '[ 성격 강점 ]',
+    tb5.map(f => f.name + ' ' + b5LevelTag(f.v) + ' — ' + b5Strength(f)).join('\n'),
+    '',
+    '[ 생활사 강점 ]',
+    '칭찬받는 점: ' + (exp1 || '—'),
+    exp2 ? '몰입 경험: ' + exp2 : '',
+  ].filter(l => l !== undefined).join('\n');
+
+  navigator.clipboard.writeText(text).then(() => {
+    const t = document.getElementById('copy-toast');
+    t.textContent = '클립보드에 복사됐습니다!';
+    t.style.opacity = '1';
+    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.textContent = '', 300); }, 2500);
+  }).catch(() => {
+    const t = document.getElementById('copy-toast');
+    t.textContent = '복사 실패 — 텍스트를 직접 선택해 복사해주세요.';
+    t.style.opacity = '1';
+  });
+}
+
+/* ── AI 분석 요청 ── */
+function doAsk() {
+  const rtypes = RIASEC.filter(r => selected.includes(r.code));
+  const tb5    = topB5();
+  const exp1   = document.getElementById('exp1').value.trim();
+  const exp2   = document.getElementById('exp2').value.trim();
+  const exp3   = document.getElementById('exp3').value.trim();
+  const sent   = window._resultSentence || '';
+
+  const msg =
+    '나의 직업선호도검사 실습 결과를 분석해주세요.\n\n' +
+    '【흥미유형 RIASEC】 ' + (rtypes.map(r => r.code + ' ' + r.name).join(', ') || '미선택') + '\n' +
+    '【Big 5 점수】 ' + BIG5.map(f => f.name + ' ' + b5vals[f.id] + '점').join(', ') + '\n' +
+    '【칭찬받는 점】 ' + (exp1 || '미입력') + '\n' +
+    '【몰입 경험】 '   + (exp2 || '미입력') + '\n' +
+    '【희망 분야】 '   + (exp3 || '미입력') + '\n' +
+    '【생성된 강점 문장】 ' + sent + '\n\n' +
+    '이 결과를 바탕으로 다음 세 가지를 답해주세요:\n' +
+    '① 자소서에 바로 쓸 수 있는 강점 문장 3가지 버전 (100~150자 분량, 각각 다른 직무 관점으로)\n' +
+    '② 가장 잘 맞는 직무 Top 3와 각 직무에서 이 강점이 어떻게 발휘되는지\n' +
+    '③ 면접에서 이 강점을 보여줄 수 있는 예상 질문 2개와 답변 가이드';
+
+  if (typeof sendPrompt === 'function') {
+    sendPrompt(msg);
+  } else {
+    alert('Claude 채팅 환경에서 실행해주세요.');
+  }
+}
+
+/* ── 리셋 ── */
+function doReset() {
+  selected = [];
+  b5vals   = { ext:50, agr:50, con:50, sta:50, ope:50 };
+  document.querySelectorAll('.r-card').forEach(el => el.classList.remove('sel'));
+  document.getElementById('warn1').style.display = 'none';
+  ['exp1','exp2','exp3'].forEach(id => document.getElementById(id).value = '');
+  window._resultSentence = '';
+  buildBig5();
+  goStep(1);
+}
+
+
+/* ── PDF 저장 ── */
+function savePDF() {
+  const dateEl = document.getElementById('pdf-date');
+  if (dateEl) {
+    const now = new Date();
+    dateEl.textContent = now.getFullYear() + '년 ' + (now.getMonth()+1) + '월 ' + now.getDate() + '일 작성';
+  }
+  document.title = '나만의 강점 문장 카드';
+  window.print();
+}
+
+/* ── 초기화 ── */
+buildRiasec();
+buildBig5();
+</script>
+</body>
+</html>
